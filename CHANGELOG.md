@@ -2,6 +2,12 @@
 
 All notable changes to Paydirt MCP are documented here.
 
+## 2.5.3
+
+- The Claude Code plugin connects to the hosted server at `https://mcp.paydirt.ai/mcp`. It used to launch `paydirt-mcp@2.5.2` from npm, a version that was never published, so the plugin's tools could not start.
+- The plugin README says what the plugin contains, how sign-in works and what data setup sends.
+- The `install-paydirt` skill asks for Paydirt iOS SDK 2.3.1 or newer and no longer suggests the npm fallback.
+
 ## 2.5.2
 
 - Debug demo triggers: the first-run snippet also opens any requested form on demand when the app is launched with `-paydirt-demo cancellation|trial|feature`. There's no button and nothing in release builds.
