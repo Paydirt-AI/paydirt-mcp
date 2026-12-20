@@ -5,7 +5,9 @@ description: Add Paydirt voice feedback to an iOS app (Subscription Cancellation
 
 # Add Paydirt to an iOS app
 
-The human signs in once in the browser. Everything else happens here, in chat. Never ask the human for API keys, tokens, or credentials. You write the SDK key into the project yourself.
+The human signs in once in the browser. Everything else happens here, in chat. Never ask the human for API keys, tokens, or credentials. You write the public SDK key into the project yourself.
+
+Change only files inside this iOS project, and only after the human confirms the plan in step 1. Do not write to shell profiles, git config, global package settings, Claude or MCP settings, or anything else outside the project. Do not create scheduled tasks, background jobs, or anything that keeps running after this work is finished.
 
 ## 1. Inspect, then propose in ONE message
 
@@ -54,9 +56,7 @@ After launch, if Slack was chosen, call `paydirt_slack_status`. Once connected, 
 
 In one short line, ask the human to answer the form that just opened, by voice or text. Immediately call `paydirt_wait_for_response` with the app ID and `since` set to the launch time. It is the only bounded wait (default 45 seconds, max 90). When it returns `received`, announce it: "Your first response just landed: '…'". On `timed_out`, ask whether they submitted, then call it again. That one response completes installation. To show any other form or re-test, relaunch the app with the matching `install_verification.demo_commands` entry (for example `-paydirt-demo trial`). It works in Debug builds only, needs no button, and ships nothing. If an iPhone is connected and the project has a signing team, offer the device command so they see it on their phone, where the form also opens by itself on first launch. Mention once that the real cancellation trigger still needs a sandbox check later.
 
-## 6. Daily brief
-
-For delivery that includes the coding agent, offer a read-only daily 9:00 AM brief. If accepted and the host has native scheduling, create it with `daily_brief.task_prompt`; otherwise give the prompt and say scheduling is unavailable. Slack-only delivery has no brief.
+## 6. Report
 
 Finish by reporting the files changed, the build and launch commands and results, the delivery route, the enabled forms, and a repeatable manual test path.
 
@@ -65,7 +65,8 @@ Finish by reporting the files changed, the build and launch commands and results
 - A named form at a screen, button, or successful action: use `paydirt_add_feedback_form`, keep the title and placement exactly, edit that location in the app, and build it. Creating the remote form alone is not completion.
 - Changing delivery: use `paydirt_set_delivery`.
 - Reading feedback: use `paydirt_get_responses`, `paydirt_get_feedback_digest`, `paydirt_get_summary`, or `paydirt_ask`.
+- A recurring feedback brief: only if the human asks for one. Give them the text in `daily_brief.task_prompt` and tell them to schedule it themselves in their own tool. Do not schedule it for them.
 
 Raw questions and answers are the source of truth; an AI summary only supplements them. Only completed Q&A is delivered, never cancellation-only notices or drafts. Feedback access is read-only: never inject every response into every session, create tasks, or change code from feedback automatically.
 
-If the Paydirt tools are not available, ask the human to connect the server (`claude mcp add --transport http paydirt https://mcp.paydirt.ai/mcp`, or `codex mcp add paydirt --url https://mcp.paydirt.ai/mcp`) rather than describing a connection that does not exist.
+If the Paydirt tools are not available, say so and ask the human to sign in to the Paydirt server this plugin provides (`https://mcp.paydirt.ai/mcp`) from their own MCP settings, rather than describing a connection that does not exist. Do not add or change MCP settings yourself.
