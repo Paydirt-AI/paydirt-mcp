@@ -135,6 +135,9 @@ test('OAuth identity supplies Paydirt credentials and survives a hosted server r
   const tools = await first.client.listTools();
   assert.ok(tools.tools.some((tool) => tool.name === 'paydirt_begin_setup'));
   assert.ok(tools.tools.some((tool) => tool.name === 'paydirt_get_responses'));
+  const catalog = await fetch(`http://127.0.0.1:${firstAddress.port}/tools.json`).then((response) => response.json());
+  assert.deepEqual(catalog.tools, tools.tools, 'public catalog must match the actual MCP capability surface');
+  assert.equal(first.client.getServerVersion().websiteUrl, 'https://www.paydirt.ai/docs');
 
   const confirmation = toolJson(await first.client.callTool({
     name: 'paydirt_begin_setup',
@@ -192,6 +195,43 @@ test('hosted endpoint publishes OAuth metadata and enforces host, origin, bearer
   });
   const address = httpServer.address();
   const base = `http://127.0.0.1:${address.port}`;
+
+  const landing = await fetch(base);
+  assert.equal(landing.status, 200);
+  assert.match(landing.headers.get('content-type'), /text\/html/);
+  assert.match(await landing.text(), /Tool catalog and safety annotations/);
+  const guide = await fetch(`${base}/llms.txt`);
+  assert.equal(guide.status, 200);
+  assert.match(await guide.text(), /paydirt_get_feedback_digest/);
+  const catalog = await fetch(`${base}/tools.json`).then((response) => response.json());
+  assert.equal(catalog.endpoint, resourceUrl.href);
+  assert.ok(catalog.tools.length >= 22);
+  const catalogNames = catalog.tools.map((tool) => tool.name);
+  assert.equal(catalogNames.includes('paydirt_begin_setup'), true);
+  assert.equal(catalogNames.includes('paydirt_finish_setup'), false, 'hosted connections have no setup session to finish');
+  assert.equal(catalogNames.includes('paydirt_setup'), false);
+  assert.equal(JSON.stringify(catalog).includes('api-token-'), false);
+  const discoveryResponse = await fetch(`${base}/.well-known/mcp`);
+  assert.equal(discoveryResponse.status, 200);
+  const discovery = await discoveryResponse.json();
+  assert.equal(discovery.endpoint, resourceUrl.href);
+  assert.equal(discovery.schema_version, '1');
+  assert.equal(discovery.authentication.required, true);
+  assert.equal(discovery.authentication.type, 'oauth2');
+  assert.equal(discovery.authentication.protected_resource_metadata, `${issuerUrl.origin}/.well-known/oauth-protected-resource/mcp`);
+  assert.equal(discovery.tool_catalog, `${issuerUrl.origin}/tools.json`);
+  assert.equal(discovery.documentation, 'https://www.paydirt.ai/mcp');
+  assert.match(discovery.note, /Paydirt-specific/);
+  assert.deepEqual(discovery.transports[0], { type: 'streamable-http', url: resourceUrl.href, authentication: 'oauth2' });
+
+  const malformed = await fetch(`${base}/mcp`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{',
+  });
+  assert.equal(malformed.status, 400);
+  const oversized = await fetch(`${base}/mcp`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: 'x'.repeat(110_000) }),
+  });
+  assert.equal(oversized.status, 413);
 
   const health = await fetch(`${base}/healthz`);
   assert.equal(health.status, 200);
@@ -305,6 +345,37 @@ test('hosted endpoint publishes OAuth metadata and enforces host, origin, bearer
   assert.ok(rateLimited.headers.get('retry-after'));
 });
 
+test('the hourly registration cap is the configured one, not the OAuth library default', async (t) => {
+  const provider = oauthProvider();
+  let registered = 0;
+  provider.clientsStore.registerClient = async (client) => {
+    registered += 1;
+    return { ...client, client_id: `client-${registered}`, client_id_issued_at: 1 };
+  };
+  const app = createHostedMcpApp(hostedOptions({ oauthProvider: provider, registrationsPerHour: 3 }));
+  const httpServer = await listen(app);
+  t.after(async () => {
+    httpServer.closeAllConnections();
+    if (httpServer.listening) await close(httpServer);
+  });
+  const base = `http://127.0.0.1:${httpServer.address().port}`;
+  const statuses = [];
+  for (let id = 0; id < 4; id += 1) {
+    const response = await fetch(`${base}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_name: `test-${id}`,
+        redirect_uris: ['http://127.0.0.1/callback'],
+        token_endpoint_auth_method: 'none',
+      }),
+    });
+    statuses.push(response.status);
+  }
+  assert.deepEqual(statuses, [201, 201, 201, 429]);
+  assert.equal(registered, 3);
+});
+
 test('dynamic client registration is independently rate limited', async (t) => {
   const registeredClients = [];
   const provider = oauthProvider();
@@ -370,6 +441,13 @@ test('a user-scoped hosted grant creates the app through ensure-ready and keeps 
     if (pathname === '/api/slack/app-new/status') {
       return Response.json({ connected: false, all_forms_assigned: false });
     }
+    if (pathname === '/api/apps/app-new/forms') {
+      return Response.json({ forms: [
+        { id: 'feature-new', type: 'feature_request', name: 'Suggest a Feature', prompt: ' What should we build next? ' },
+        { id: 'cancel-new', type: 'cancellation', name: 'Subscription Cancellation', prompt: 'Why did you cancel?' },
+        { id: 'trial-new', type: 'trial_expiration', name: 'Trial Cancellation', prompt: '' },
+      ] });
+    }
     if (pathname === '/api/responses/app/app-new') {
       return Response.json({ responses: [{ id: 'r1', form_id: 'feature-new', conversation: [{ role: 'user', content: 'Widgets!' }] }] });
     }
@@ -419,6 +497,18 @@ test('a user-scoped hosted grant creates the app through ensure-ready and keeps 
   assert.equal(ready.installation.delivery.selected, 'both');
   assert.ok(ready.installation.agent_actions.some((action) => action.includes('Slack, in parallel: call paydirt_connect_slack now')));
   assert.deepEqual(calls.find((call) => call.method === 'PUT').body, { feedback_delivery_preference: 'both' });
+
+  // The reply carries a preview the agent shows in chat before building anything.
+  const preview = Object.fromEntries(ready.installation.preview.forms.map((form) => [form.form_id, form]));
+  assert.deepEqual(Object.keys(preview).sort(), ['cancel-new', 'feature-new', 'trial-new']);
+  assert.equal(preview['feature-new'].name, 'Suggest a Feature');
+  assert.equal(preview['feature-new'].opening_question, 'What should we build next?');
+  assert.match(preview['feature-new'].appears, /taps Suggest a Feature \(settings\)/);
+  assert.equal(preview['cancel-new'].opening_question, 'Why did you cancel?');
+  assert.equal(preview['trial-new'].opening_question, null, 'a form with no question text is not given an invented one');
+  const actions = ready.installation.agent_actions;
+  const previewStep = actions.findIndex((action) => action.startsWith('2a. Preview (now, before building)'));
+  assert.ok(previewStep > 0 && previewStep < actions.findIndex((action) => action.startsWith('4. Build')), 'the preview comes before the build');
 
   // The next HTTP request re-reads the token; the session must keep the app setup chose.
   const waited = toolJson(await client.callTool({ name: 'paydirt_wait_for_response', arguments: { timeout_seconds: 5 } }));

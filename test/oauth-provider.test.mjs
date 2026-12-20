@@ -93,3 +93,23 @@ test('Paydirt OAuth provider delegates durable grants and keeps MCP bearer separ
   assert.equal(calls.find((call) => call.path.endsWith('/token')).body.code_verifier, 'v'.repeat(43));
   assert.equal(calls.find((call) => call.path.endsWith('/introspect')).body.token, 'opaque-mcp-access');
 });
+
+test('introspection rejects malformed or expired token metadata', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const provider = new PaydirtOAuthProvider({
+    apiBaseUrl: 'https://api.paydirt.test', internalSecret: 'test-secret', resourceUrl,
+  });
+  const valid = {
+    active: true, client_id: 'client-1', user_id: 'user-1', scope: ['paydirt:manage'],
+    resource: resourceUrl.href, expires_at: '2030-01-01T00:00:00Z', api_token: 'api-token',
+  };
+  for (const invalid of [
+    { expires_at: 'not-a-date' }, { expires_at: '2000-01-01T00:00:00Z' },
+    { scope: 'paydirt:manage' }, { scope: [42] }, { active: 'true' },
+    { resource: 'https://another.example/mcp' },
+  ]) {
+    globalThis.fetch = async () => Response.json({ ...valid, ...invalid });
+    await assert.rejects(provider.verifyAccessToken('token'), /invalid, expired, revoked/);
+  }
+});

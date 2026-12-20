@@ -197,15 +197,19 @@ export class PaydirtOAuthProvider implements OAuthServerProvider {
       method: 'POST',
       body: JSON.stringify({ token }),
     });
+    const expiresAt = Date.parse(result.expires_at || '') / 1000;
     if (
-      !result.active
+      result.active !== true
       || !result.client_id
       || !result.user_id
-      || !result.scope
+      || !Array.isArray(result.scope)
+      || !result.scope.every((scope) => typeof scope === 'string')
       || !result.resource
       || !result.expires_at
       || !result.api_token
       || result.resource !== this.#resourceUrl.href
+      || !Number.isFinite(expiresAt)
+      || expiresAt <= Date.now() / 1000
     ) {
       throw new InvalidTokenError('The access token is invalid, expired, revoked, or for another resource');
     }
@@ -213,7 +217,7 @@ export class PaydirtOAuthProvider implements OAuthServerProvider {
       token,
       clientId: result.client_id,
       scopes: result.scope,
-      expiresAt: Math.floor(new Date(result.expires_at).getTime() / 1000),
+      expiresAt: Math.floor(expiresAt),
       resource: new URL(result.resource),
       extra: {
         userId: result.user_id,

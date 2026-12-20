@@ -2,6 +2,18 @@
 
 All notable changes to Paydirt MCP are documented here.
 
+## 2.6.2
+
+Brings the npm package and this repository level with the hosted server at `https://mcp.paydirt.ai/mcp`, which already runs this version.
+
+- Setup returns a `preview` of each form (name, where it appears, exact opening question) and tells the agent to show it in chat before building.
+- Setup asks for Paydirt iOS SDK 2.3.1 and reads integration templates from that tag. It asked for 2.2.0 before.
+- Every tool has a top-level `title`. The three setup tools are marked `destructiveHint: true` because setup can overwrite an existing app's delivery preference.
+- Failed calls set `isError: true`.
+- `paydirt_add_feedback_form` says that it can update a reused form and assign a Slack channel.
+- Hosted tool list: `paydirt_setup` and `paydirt_finish_setup` are left out because they need a stdio setup session. Calls to them are still answered, and the stdio server run with `npx paydirt-mcp` lists them as before.
+- Hosted OAuth rate limits are explicit and adjustable: `MCP_REGISTRATIONS_PER_HOUR` (300) and `MCP_OAUTH_REQUESTS_PER_15_MINUTES` (600).
+
 ## 2.5.3
 
 - The Claude Code plugin connects to the hosted server at `https://mcp.paydirt.ai/mcp`. It used to launch `paydirt-mcp@2.5.2` from npm, a version that was never published, so the plugin's tools could not start.
