@@ -7,6 +7,7 @@ All notable changes to Paydirt MCP are documented here.
 - The Claude Code plugin connects to the hosted server at `https://mcp.paydirt.ai/mcp`. It used to launch `paydirt-mcp@2.5.2` from npm, a version that was never published, so the plugin's tools could not start.
 - The plugin README says what the plugin contains, how sign-in works and what data setup sends.
 - The `install-paydirt` skill asks for Paydirt iOS SDK 2.3.1 or newer and no longer suggests the npm fallback.
+- The MCP Registry entry lists only the hosted server and has a plainer description. The entry used to name npm version 2.5.3, which is not on npm, so the registry rejected every publish after 2.3.0.
 
 ## 2.5.2
 
