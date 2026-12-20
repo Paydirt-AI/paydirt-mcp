@@ -249,7 +249,7 @@ for (const [name, useCases, formIds, delivery] of [
     assert.equal(check.mode, 'first_run_demo');
     assert.deepEqual(check.tests.map((item) => item.form_id), [demoId]);
     assert.equal(result.installation.completion_requirements.required_test_submissions, 1);
-    assert.equal(result.installation.ios.minimum_version, '2.2.0');
+    assert.equal(result.installation.ios.minimum_version, '2.3.1');
     assert.ok(check.app_ready_body_snippet.includes(`("${demoId}"`));
     assert.match(check.presentation, /Paydirt\.presentForm/);
     // The demo is remembered only after the developer actually answers it.

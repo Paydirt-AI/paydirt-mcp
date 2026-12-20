@@ -221,6 +221,18 @@ function swiftString(value: string): string {
     .replace(/\r/g, '\\r');
 }
 
+// The opening question of each form, for the chat preview. Best effort: setup
+// must not fail because the preview text could not be read.
+async function openingQuestionsFor(token: string, appId: string): Promise<Record<string, string>> {
+  try {
+    const forms = await api.listForms(token, appId);
+    return Object.fromEntries(forms.filter((form) => typeof form.prompt === 'string' && form.prompt.trim())
+      .map((form) => [form.id, form.prompt.trim()]));
+  } catch {
+    return {};
+  }
+}
+
 function installationContract(
   apiKey: string,
   appId: string,
@@ -230,7 +242,8 @@ function installationContract(
   subscriptionProductIds: string[],
   featurePlacement: string,
   deliveryPreference: DeliveryPreference,
-  slackStatus: Awaited<ReturnType<typeof api.getSlackStatus>> | null
+  slackStatus: Awaited<ReturnType<typeof api.getSlackStatus>> | null,
+  openingQuestions: Record<string, string> = {}
 ) {
   const includesRegularFeedback = useCases.includes('regular_feedback') || useCases.includes('feature_request');
   const byType = new Map<string, typeof forms[number]>(forms.map((form) => [form.type, form]));
@@ -323,10 +336,33 @@ if let demo = paydirtDemo, let form = paydirtDemoForms[demo] {
     productIds: subscriptionProductIds,
   });
 
+  // What the developer's users will see, shown in chat before anything is built.
+  const preview = {
+    show: 'now, before building',
+    forms: testForms.map((form) => ({
+      form_id: form.id,
+      name: form.type === 'feature_request' ? 'Suggest a Feature'
+        : form.type === 'trial_expiration' ? 'Trial Cancellation'
+          : form.type === 'cancellation' ? 'Subscription Cancellation' : form.name,
+      appears: form.type === 'feature_request'
+        ? `When someone taps Suggest a Feature (${featurePlacement}).`
+        : form.type === 'trial_expiration'
+          ? 'The next time someone opens the app after cancelling a free trial.'
+          : form.type === 'cancellation'
+            ? 'The next time someone opens the app after turning off renewal of a paid subscription.'
+            : 'Wherever the app presents it.',
+      opening_question: openingQuestions[form.id] ?? null,
+      answered_by: 'voice or text',
+    })),
+    after_the_first_answer: 'Paydirt may ask a short follow-up question based on what they said.',
+    real_form: 'The real form opens inside their own app as soon as the first build launches.',
+  };
+
   return {
     app_id: appId,
     public_sdk_key: apiKey,
     use_cases: useCases,
+    preview,
     forms: forms.map((form) => ({
       id: form.id,
       name: form.name,
@@ -341,7 +377,7 @@ if let demo = paydirtDemo, let form = paydirtDemoForms[demo] {
     })),
     ios: {
       package_url: 'https://github.com/Paydirt-AI/paydirt-ios',
-      minimum_version: '2.2.0',
+      minimum_version: '2.3.1',
       deployment_target: 'iOS 15.0',
       provider_independent_core: true,
       privacy_manifest: 'Bundled in Paydirt; do not copy it into the host app.',
@@ -455,12 +491,13 @@ if let demo = paydirtDemo, let form = paydirtDemoForms[demo] {
     agent_actions: [
       '1. Plan (already confirmed): the forms, with the file that holds the real cancel flow, and the destination (Slack and this coding agent recommended) were proposed in one message and confirmed. Do not ask again, and never ask the human for keys or credentials.',
       `2. App, forms, and delivery (done): Paydirt created or reused app ${appId} and the forms above, and delivery is saved as ${deliveryPreference}. Use these exact IDs; do not create duplicates. Change delivery only with paydirt_set_delivery.`,
+      '2a. Preview (now, before building): in one short chat message, show the developer what their users will see. For each form in preview.forms give its name, where it appears, and its exact opening_question in quotes (if opening_question is null, say the question is set in Paydirt). Say answers are by voice or text, and that the real form opens inside their own app as soon as the build launches. Do not wait for a reply; keep going.',
       requiresSlackDelivery
         ? (slackStatus?.connected && slackStatus.all_forms_assigned
           ? '3. Slack: already connected with every form routed. Do not reconnect; verify with paydirt_slack_status after launch.'
           : '3. Slack, in parallel: call paydirt_connect_slack now and open or show auth_url ("While I build, connect Slack: <link>"). Do NOT wait for Slack; continue building immediately.')
         : '3. Slack: not chosen. Skip every Slack step.',
-      '4. Build the live demo now and post short progress lines in chat ("Adding Paydirt…", "Building…", "Launching…"). Install Paydirt 2.2.0 or newer in the existing dependency style, preserving all existing feedback behavior and every purchase/subscription flow (RevenueCat, Superwall, or StoreKit). Write the public SDK key into the project yourself using ios.configuration. Add NSMicrophoneUsageDescription if missing. Perform ios.subscription (resolve provider auto from the host source first) and place Suggest a Feature at the confirmed location. Do not ask the human to make Xcode edits you can make.',
+      '4. Build the live demo now and post short progress lines in chat ("Adding Paydirt…", "Building…", "Launching…"). Install Paydirt 2.3.1 or newer in the existing dependency style, preserving all existing feedback behavior and every purchase/subscription flow (RevenueCat, Superwall, or StoreKit). Write the public SDK key into the project yourself using ios.configuration. Add NSMicrophoneUsageDescription if missing. Perform ios.subscription (resolve provider auto from the host source first) and place Suggest a Feature at the confirmed location. Do not ask the human to make Xcode edits you can make.',
       installTestForm
         ? `5. Place ios.install_verification.app_ready_body_snippet in a safe app-ready lifecycle body. This one-time DEBUG-only trigger opens the real ${demoTest?.label ?? 'Paydirt'} form by itself on first launch: no checklist, no navigation. Resolve dependencies, build, and launch on a simulator or connected device. Never submit for the human or include the trigger in release builds. If provider automation cannot compile, report the exact blocker and keep the existing app behavior.`
         : '5. No Paydirt form was returned for the first-run demo. Build and launch anyway, and report that the form could not be shown.',
@@ -505,6 +542,8 @@ function makeServer() {
   {
     name: 'paydirt-mcp-server',
     version: PAYDIRT_MCP_VERSION,
+    title: 'Paydirt — iOS Feedback and Cancellation Insights',
+    websiteUrl: 'https://www.paydirt.ai/docs',
   },
   {
     capabilities: {
@@ -518,7 +557,7 @@ function makeServer() {
 const setupInputProperties = {
   app_id: {
     type: 'string',
-    description: 'Existing Paydirt app ID, including the ID in a website setup handoff. Reconnect this exact app and reuse its saved Slack/delivery settings instead of creating another app.',
+    description: 'Existing Paydirt app ID to reuse with its saved delivery settings.',
   },
   app_name: {
     type: 'string',
@@ -538,16 +577,16 @@ const setupInputProperties = {
       type: 'string',
       enum: ['regular_feedback', 'feature_request', 'trial_cancellation', 'subscription_cancellation'],
     },
-    description: 'Confirmed forms to install. Recommend subscription_cancellation, trial_cancellation, and feature_request when subscriptions and a cancel flow exist; otherwise feature_request only.',
+    description: 'Developer-selected feedback form types to install.',
   },
   form_plan_confirmed: {
     type: 'boolean',
-    description: 'Set true only after the developer confirmed the one-message proposal (forms plus destination) or explicitly requested these forms. Nothing is created before this.',
+    description: 'Whether the developer explicitly confirmed the requested forms and destinations. False returns a proposal without creating resources.',
   },
   destinations: {
     type: 'array',
     items: { type: 'string', enum: ['slack', 'codex', 'claude-code'] },
-    description: 'Where responses go, from the developer\'s answer to the proposal. Slack plus this agent is recommended, so a plain "yes" means ["slack", "claude-code"] (or "codex" in Codex). Saved as the app\'s delivery preference.',
+    description: 'Developer-selected destinations, saved as the app delivery preference.',
   },
   cancel_flow_file: {
     type: 'string',
@@ -780,7 +819,8 @@ async function finishAuthenticatedSetup(
       subscriptionProductIds,
       featurePlacement,
       deliveryPreference,
-      slackStatus
+      slackStatus,
+      await openingQuestionsFor(stored.auth_token, ready.app.id)
     ),
   };
 }
@@ -857,7 +897,8 @@ async function finishSetup(
     subscriptionProductIds,
     featurePlacement,
     deliveryPreference,
-    slackStatus
+    slackStatus,
+    await openingQuestionsFor(status.auth_token, status.app_id)
   );
 
   return {
@@ -873,14 +914,14 @@ async function finishSetup(
 const toolDefinitions = [
   {
     name: 'paydirt_setup',
-    description: 'Use this when an older client expects the single setup tool. Without session_id it starts setup and immediately returns authorization_url plus finish arguments; with session_id it checks once and returns pending, expired, or the complete installation contract. It never opens a browser or blocks. New agents should prefer paydirt_begin_setup and paydirt_finish_setup.',
+    description: "Use this when a legacy client needs single-call setup. Without session_id, starts a setup session and returns an authorization URL; with session_id, checks its status and returns pending, expired, or installation data. Does not open a browser or block.",
     inputSchema: {
       type: 'object' as const,
       properties: {
         ...setupInputProperties,
         session_id: {
           type: 'string',
-          description: 'Setup session returned by the first call. When present, this call behaves like paydirt_finish_setup.',
+          description: 'Existing setup session ID to check.',
         },
       },
       required: [],
@@ -888,7 +929,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_begin_setup',
-    description: 'Use this when adding Paydirt to an iOS app. Inspect the project first. Without form_plan_confirmed it returns the one-message proposal (three starting forms with cancel-flow evidence, plus the Slack-and-agent destination) and creates nothing. After the human confirms, pass form_plan_confirmed true, use_cases, and destinations. Hosted OAuth sessions create or reuse the app and forms immediately and return the installation contract; stdio sessions return authorization_url (sign-in only) and finish_arguments. Pass a website-supplied app_id to reuse that app.',
+    description: "Use this when adding Paydirt to an iOS app. Without form_plan_confirmed, returns a proposal without creating resources. With confirmed forms and destinations, authenticated hosted sessions create or reuse the app and forms and return installation data. Stdio sessions return an authorization URL and setup session. An existing app_id identifies the app to reuse.",
     inputSchema: {
       type: 'object' as const,
       properties: setupInputProperties,
@@ -897,13 +938,13 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_finish_setup',
-    description: 'Use this when the user has signed in through the authorization URL returned by paydirt_begin_setup. Checks one setup session and returns immediately; if pending, do not loop or sleep. When ready, saves credentials, saves the chosen destinations, and returns the ordered installation contract. Returns delivery_selection_required (never a default) when no destination was chosen.',
+    description: "Use this when checking an existing setup session after sign-in. Checks once and returns immediately. When ready, saves credentials and the selected delivery destinations and returns installation data. Returns delivery_selection_required if no destination was chosen.",
     inputSchema: {
       type: 'object' as const,
       properties: {
         session_id: {
           type: 'string',
-          description: 'The session_id returned by paydirt_begin_setup.',
+          description: 'The existing setup session ID.',
         },
         ...setupInputProperties,
       },
@@ -921,7 +962,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_create_app',
-    description: 'Use this when the user explicitly needs a separate Paydirt app and setup cannot reuse or create it. Creates a new app; list existing apps first when duplication is possible.',
+    description: "Use this when the user requests a separate Paydirt app. Creates a new app in the authenticated account with the supplied name, optional bundle ID and description.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -971,7 +1012,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_create_form',
-    description: 'Use this when creating a low-level remote form without a host-app placement request. First confirm a matching form does not exist. Map subscription cancellation to cancellation, trial cancellation to trial_expiration, and regular feedback to custom; then wire the returned ID into iOS and assign Slack. Prefer paydirt_add_feedback_form for named screen or action placement.',
+    description: "Use this when the user requests a remote feedback form with a name, type and initial question. Creates the form and returns its ID and configuration. Does not edit an iOS project or configure Slack delivery.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1002,13 +1043,13 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_add_feedback_form',
-    description: 'Use this when the user asks for a named feedback form at a screen, button, lifecycle moment, or in-app action. Creates or reuses a normalized-title match, preserves the placement verbatim, optionally resolves Slack, and returns exact Swift plus mandatory edit/build/test actions. Remote form creation alone is not completion.',
+    description: "Use this when the user requests a named feedback form for a screen, button, lifecycle moment or in-app action. Creates or reuses a normalized-title match and retains the supplied placement. When it reuses a form and a different question or system prompt is supplied, it updates that form. When a Slack channel is supplied, it assigns that channel to the form. Returns Swift integration data. Does not edit, build or launch the host app.",
     inputSchema: {
       type: 'object' as const,
       properties: {
         app_id: {
           type: 'string',
-          description: 'The Paydirt app ID. Discover it with setup or list_apps rather than asking if it is already available.',
+          description: 'The Paydirt app ID.',
         },
         title: {
           type: 'string',
@@ -1016,7 +1057,7 @@ const toolDefinitions = [
         },
         placement: {
           type: 'string',
-          description: 'The exact host-app location or action from the user, such as “Settings below Restore Purchases” or “after a successful export”. Preserve this text through implementation and reporting.',
+          description: 'The requested host-app location or action, such as “Settings below Restore Purchases” or “after a successful export”.',
         },
         trigger: {
           type: 'string',
@@ -1033,7 +1074,7 @@ const toolDefinitions = [
         },
         slack_channel: {
           type: 'string',
-          description: 'Optional Slack channel name (with or without #) or channel ID when the developer already selected Slack delivery. If omitted, Slack is deferred until after visual verification.',
+          description: 'Optional Slack channel name (with or without #) or channel ID. If omitted, no channel is assigned.',
         },
       },
       required: ['app_id', 'title', 'placement', 'trigger'],
@@ -1041,7 +1082,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_get_responses',
-    description: 'Use this when the user or coding agent needs raw feedback conversations, exact Q/A turns, input type, subscription metadata, or a read-only inbox cursor. Defaults to completed conversations. Use since plus the newest updated_at for incremental reads; never take action from responses automatically.',
+    description: "Use this when the user needs raw feedback conversations, exact question/answer turns, input types, subscription metadata or an incremental inbox. Defaults to completed conversations. Reads response data without modifying it.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1096,7 +1137,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_get_feedback_digest',
-    description: 'Use this when the user or a scheduled task needs a read-only daily or periodic Paydirt brief. Returns completed-response totals by feedback type, comparison with the previous equal period, and concise highlights. Never turn feedback into code changes or tasks automatically.',
+    description: "Use this when the user requests a daily or periodic feedback brief. Returns completed-response totals by feedback type, comparison with the previous equal period, and concise highlights. Read-only; does not create tasks or change code.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1116,7 +1157,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_connect_slack',
-    description: 'Use this when Slack delivery was chosen, right after setup and in parallel with the build, or to repair Slack later. Returns auth_url for Slack\'s own Allow screen, which lands on paydirt.ai/slack/connected. Open or show it to the human ("While I build, connect Slack: <link>") and keep building without waiting. When they are done, list channels, propose routing in chat, and save it with paydirt_set_slack_channels. Only completed Q&A is sent.',
+    description: "Use this when the user requests Slack authorization for a Paydirt app. Returns an authorization URL for the Slack consent screen and a return URL at paydirt.ai/slack/connected. This call does not authorize Slack or send a message.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1149,7 +1190,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_set_form_channel',
-    description: 'Use this when one specific form (usually a custom named form) must deliver to its own Slack channel ID. For the standard cancellation and Suggest a Feature routing, prefer paydirt_set_slack_channels. Replaces that form’s current channel assignment and should be verified afterward.',
+    description: "Use this when the user requests a Slack destination for one specific feedback form. Replaces that form's channel assignment with the supplied channel ID.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1171,7 +1212,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_set_delivery',
-    description: 'Use this when the developer has chosen where responses go (in their reply to the setup proposal, after delivery_selection_required, or to change it later). Maps destinations to the app\'s delivery preference: Slack plus an agent is both, Slack alone is slack, agents alone is agents. Saves it on the app.',
+    description: "Use this when the user requests a feedback delivery destination. Saves the app preference: Slack plus an agent maps to both, Slack alone to slack, and agents alone to agents.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1183,7 +1224,7 @@ const toolDefinitions = [
           type: 'array',
           items: { type: 'string', enum: ['slack', 'codex', 'claude-code'] },
           minItems: 1,
-          description: 'Chosen destinations. A plain "yes" to the recommended plan means ["slack", "claude-code"] (or "codex" in Codex).',
+          description: 'Developer-selected feedback destinations.',
         },
       },
       required: ['destinations'],
@@ -1191,7 +1232,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_set_slack_channels',
-    description: 'Use this when the human has confirmed Slack routing in chat after paydirt_list_slack_channels. Routes cancellation forms (subscription and trial) to one channel and Suggest a Feature and custom forms to another, or both to the same channel. Prefer this over paydirt_set_form_channel. An omitted channel keeps its current destination.',
+    description: "Use this when the user requests Slack routing for feedback types. Routes subscription and trial cancellation forms to the cancellation channel, and feature request and custom forms to the feature channel. An omitted channel retains its current destination.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1213,7 +1254,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_wait_for_response',
-    description: 'Use this when the app is running with the first-run demo form open and you have asked the human to answer it. This is the only allowed bounded wait: it checks for a completed response every 3 seconds for up to timeout_seconds (default 45, max 90) and returns received with the response, or timed_out. On timed_out, ask whether they submitted and call again.',
+    description: "Use this when checking whether a completed test feedback response has arrived. Checks every 3 seconds for up to timeout_seconds (default 45, maximum 90) and returns received with the response or timed_out. Read-only.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1325,7 +1366,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_delete_form',
-    description: 'Use this when the user explicitly asks to permanently delete a specific Paydirt form. This is destructive and should only be called after inspecting the form when its identity is uncertain.',
+    description: "Use this when the user explicitly requests permanent deletion of a specific Paydirt form. Permanently deletes the identified form.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1339,7 +1380,7 @@ const toolDefinitions = [
   },
   {
     name: 'paydirt_slack_status',
-    description: 'Use this when Slack delivery was chosen: after launch to see whether the human finished Slack authorization, and after paydirt_set_slack_channels to verify routing. Reports the connection, channels, and whether every installed form is assigned. Do not call it for agent-only delivery.',
+    description: "Use this when checking a Paydirt app's Slack authorization and delivery configuration. Reports the connection, channels, and whether each installed form has an assigned channel. Does not modify configuration or post messages.",
     inputSchema: {
       type: 'object' as const,
       properties: {
@@ -1407,13 +1448,13 @@ interface PaydirtToolAnnotations {
 
 const toolAnnotations: Record<string, PaydirtToolAnnotations> = {
   paydirt_setup: {
-    title: 'Set Up Paydirt (Compatibility)', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true,
+    title: 'Set Up Paydirt (Compatibility)', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true,
   },
   paydirt_begin_setup: {
-    title: 'Begin Paydirt Setup', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true,
+    title: 'Begin Paydirt Setup', readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true,
   },
   paydirt_finish_setup: {
-    title: 'Finish Paydirt Setup', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true,
+    title: 'Finish Paydirt Setup', readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true,
   },
   paydirt_list_apps: {
     title: 'List Paydirt Apps', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true,
@@ -1653,10 +1694,35 @@ const tools = toolDefinitions.map((tool) => {
   const outputSchema = toolOutputSchemas[tool.name];
   return {
     ...tool,
+    // Directory review reads the top-level title; older clients read annotations.title.
+    title: annotations.title,
     annotations,
     ...(outputSchema ? { outputSchema } : {}),
   };
 });
+
+// These two exist for stdio clients, which sign in through a setup session.
+// A hosted connection is already signed in and never gets a session_id, so
+// paydirt_finish_setup cannot succeed there and paydirt_setup only repeats
+// paydirt_begin_setup. Calls to them are still answered for older clients.
+const STDIO_ONLY_TOOLS = new Set(['paydirt_setup', 'paydirt_finish_setup']);
+const STDIO_SETUP_SENTENCE = ' Stdio sessions return an authorization URL and setup session.';
+
+export interface PaydirtToolListOptions {
+  /** True for the hosted server at mcp.paydirt.ai. */
+  hosted?: boolean;
+}
+
+/** Public, credential-free catalog shared by HTTP discovery and MCP tools/list. */
+export function listPaydirtTools(options: PaydirtToolListOptions = {}) {
+  const catalog = structuredClone(tools);
+  if (!options.hosted) return catalog;
+  return catalog
+    .filter((tool) => !STDIO_ONLY_TOOLS.has(tool.name))
+    .map((tool) => (tool.name === 'paydirt_begin_setup'
+      ? { ...tool, description: tool.description.replace(STDIO_SETUP_SENTENCE, '') }
+      : tool));
+}
 
 function successfulToolResult(name: string, result: unknown) {
   const content = [
@@ -1672,11 +1738,11 @@ function successfulToolResult(name: string, result: unknown) {
 }
 
 // Handle list tools request
-export function createPaydirtServer(credentials: CredentialStore): Server {
+export function createPaydirtServer(credentials: CredentialStore, options: PaydirtToolListOptions = {}): Server {
   const server = makeServer();
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
-    return { tools };
+    return { tools: listPaydirtTools(options) };
   });
 
   server.setRequestHandler(CallToolRequestSchema, async (request, extra) => {
@@ -1702,11 +1768,14 @@ export function createPaydirtServer(credentials: CredentialStore): Server {
       return successfulToolResult(name, result);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      return successfulToolResult(name, {
-        success: false,
-        status: 'error',
-        message: `Setup error: ${errorMessage}`,
-      });
+      return {
+        ...successfulToolResult(name, {
+          success: false,
+          status: 'error',
+          message: `Setup error: ${errorMessage}`,
+        }),
+        isError: true,
+      };
     }
   }
 
@@ -1720,6 +1789,7 @@ export function createPaydirtServer(credentials: CredentialStore): Server {
           text: 'Not authenticated. Run paydirt_begin_setup, have the user open authorization_url, then run paydirt_finish_setup.',
         },
       ],
+      isError: true,
     };
   }
 
@@ -2075,6 +2145,7 @@ export function createPaydirtServer(credentials: CredentialStore): Server {
               text: `Unknown tool: ${name}`,
             },
           ],
+          isError: true,
         };
     }
 
@@ -2088,6 +2159,7 @@ export function createPaydirtServer(credentials: CredentialStore): Server {
           text: `Error: ${errorMessage}`,
         },
       ],
+      isError: true,
     };
   }
   });
