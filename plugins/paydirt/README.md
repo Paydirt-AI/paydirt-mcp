@@ -47,3 +47,12 @@ users submitted.
 
 Privacy policy: https://www.paydirt.ai/privacy
 Help: https://www.paydirt.ai/contact
+
+## Icon credit
+
+The gold in the icon is cut from a photo of a gold nugget from Brazil in the
+Royal Treasure Museum, Lisbon, by
+[Jules Verne Times Two](https://commons.wikimedia.org/wiki/File:Gold_nugget_from_Brazil,_Royal_Treasure_Museum,_Lisbon,_Portugal_julesvernex2.jpg),
+licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). It
+was cropped, brightened and cut to the shape of the Paydirt eye; the icon is
+shared under the same licence.
