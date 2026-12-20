@@ -1,6 +1,8 @@
 {
-  "paydirt": {
-    "command": "npx",
-    "args": ["--yes", "--prefer-online", "paydirt-mcp@2.5.2"]
+  "mcpServers": {
+    "paydirt": {
+      "type": "http",
+      "url": "https://mcp.paydirt.ai/mcp"
+    }
   }
 }

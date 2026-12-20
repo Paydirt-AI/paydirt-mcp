@@ -11,7 +11,7 @@ The human signs in once in the browser. Everything else happens here, in chat. N
 
 Inspect the project before calling any Paydirt tool: the app target, bundle ID, dependency manager, app entry point, subscription source of truth (RevenueCat, StoreKit, Superwall paywalls, custom), product IDs, and the file where the real cancel flow lives. Note every existing feedback screen and purchase flow; you will preserve all of them.
 
-Then send one message and wait for the reply. Create nothing before the human confirms.
+If the user has already explicitly chosen the forms and delivery destinations, treat that as confirmation and proceed. Otherwise send one message proposing the missing choices and wait for the reply before creating forms.
 
 With subscriptions and a cancel flow:
 
@@ -37,7 +37,7 @@ Right after the human confirms:
 
 Without waiting for Slack, perform every `agent_action` in order, posting short progress lines ("Adding Paydirt…", "Building…", "Launching…"):
 
-- Install Paydirt 2.2.0 or newer in the project's existing dependency style.
+- Install Paydirt 2.3.1 or newer in the project's existing dependency style.
 - Write the public SDK key into the project yourself using `ios.configuration`. Add `NSMicrophoneUsageDescription` if missing.
 - Wire `ios.subscription` to the subscription code already working in the app. Use RevenueCat when installed; otherwise use native StoreKit, including apps where Superwall only presents paywalls. Add any small bridge source yourself. Omit unavailable optional metadata rather than blocking.
 - Place Suggest a Feature at the confirmed location.
@@ -68,4 +68,4 @@ Finish by reporting the files changed, the build and launch commands and results
 
 Raw questions and answers are the source of truth; an AI summary only supplements them. Only completed Q&A is delivered, never cancellation-only notices or drafts. Feedback access is read-only: never inject every response into every session, create tasks, or change code from feedback automatically.
 
-If the Paydirt tools are not available, ask the human to connect the server (`claude mcp add --transport http paydirt https://mcp.paydirt.ai/mcp`, `codex mcp add paydirt --url https://mcp.paydirt.ai/mcp`, or `npx -y paydirt-mcp` as a fallback) rather than describing a connection that does not exist.
+If the Paydirt tools are not available, ask the human to connect the server (`claude mcp add --transport http paydirt https://mcp.paydirt.ai/mcp`, or `codex mcp add paydirt --url https://mcp.paydirt.ai/mcp`) rather than describing a connection that does not exist.
