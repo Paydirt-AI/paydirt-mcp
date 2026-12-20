@@ -141,7 +141,7 @@ npm pack --dry-run
 
 The repository intentionally contains only the public MCP client. Paydirt's API, dashboard, infrastructure, and operational configuration remain private.
 
-Official MCP Registry metadata lives at [`.mcp/server.json`](.mcp/server.json). It lists the npm stdio package and the hosted Streamable HTTP endpoint at `https://mcp.paydirt.ai/mcp`.
+Official MCP Registry metadata lives at [`.mcp/server.json`](.mcp/server.json). It lists the hosted Streamable HTTP endpoint at `https://mcp.paydirt.ai/mcp`.
 
 See [SUPPORT.md](SUPPORT.md) for support, [SECURITY.md](SECURITY.md) before reporting a vulnerability, and [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 

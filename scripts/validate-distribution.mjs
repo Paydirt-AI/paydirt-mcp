@@ -16,11 +16,11 @@ const openAiMcpExample = await json('distribution/openai-plugin/plugins/paydirt/
 
 assert.equal(packageJson.mcpName, registry.name, 'npm mcpName must match MCP Registry name');
 assert.equal(packageJson.version, registry.version, 'npm and MCP Registry versions must match');
-assert.equal(registry.packages.length, 1);
-assert.equal(registry.packages[0].registryType, 'npm');
-assert.equal(registry.packages[0].identifier, packageJson.name);
-assert.equal(registry.packages[0].version, packageJson.version);
-assert.equal(registry.packages[0].transport.type, 'stdio');
+// The registry entry lists only the hosted server. Listing an npm package makes
+// the registry check that this exact version is on npm, and it rejects the
+// whole entry when it is not.
+assert.equal(registry.packages, undefined, 'MCP Registry entry must list only the hosted remote');
+assert.ok(registry.description.length <= 100, 'MCP Registry description is limited to 100 characters');
 assert.deepEqual(
   registry.remotes,
   [{ type: 'streamable-http', url: 'https://mcp.paydirt.ai/mcp' }],
