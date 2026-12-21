@@ -83,7 +83,7 @@ Paydirt decides whether to ask. It stays quiet for promotional grants, for a can
 
 ### A. The app uses RevenueCat
 
-1. Copy `reference/PaydirtRevenueCatAdapter.swift` from this skill into the app target. Keep the RevenueCat version the app already has. If that version names a symbol differently, adapt the copied file to the names that compile in this app, and leave out any optional detail that version does not offer.
+1. Create `PaydirtRevenueCatAdapter.swift` in the app target with the code block from `reference/revenuecat-adapter.md` in this skill. Keep the RevenueCat version the app already has. If that version names a symbol differently, adapt the copied file to the names that compile in this app, and leave out any optional detail that version does not offer.
 2. Call:
 
    ```swift

@@ -1,7 +1,10 @@
-// Bundled with the Paydirt plugin so the agent copies it from here, not from the network.
-// Source: https://github.com/Paydirt-AI/paydirt-ios, tag 2.3.1, IntegrationTemplates/PaydirtRevenueCatAdapter.swift (MIT).
-// Copy this file into the app target only when the app already uses RevenueCat.
+# RevenueCat adapter
 
+Use this only when the app already uses RevenueCat. Create a new file named `PaydirtRevenueCatAdapter.swift` in the app target and put the whole code block below in it, unchanged.
+
+Source: https://github.com/Paydirt-AI/paydirt-ios, tag 2.3.1, `IntegrationTemplates/PaydirtRevenueCatAdapter.swift` (MIT). It is written out here so nothing is fetched from the network.
+
+```swift
 import Foundation
 import Paydirt
 import RevenueCat
@@ -183,3 +186,4 @@ public extension Paydirt {
         )
     }
 }
+```
