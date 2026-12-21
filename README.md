@@ -111,7 +111,7 @@ cancellation path.
 
 ### Deliver to Slack and coding agents
 
-Slack receives one message after a conversation finishes, containing the exact raw questions and answers. An optional AI summary may follow the raw conversation. Coding-agent tools expose responses read-only; Paydirt does not automatically take action on feedback.
+Slack receives one message after a conversation finishes, containing the exact raw questions and answers. An optional AI summary may follow the raw conversation; it is written by Anthropic's Claude, or by an OpenAI model if Claude is unavailable. Follow-up questions in the form are written by an OpenAI model, and voice answers are transcribed by OpenAI. Coding-agent tools expose responses read-only; Paydirt does not automatically take action on feedback.
 
 ## Tools
 
@@ -124,7 +124,7 @@ Slack receives one message after a conversation finishes, containing the exact r
 | `paydirt_list_apps`, `paydirt_create_app`, `paydirt_get_app`, `paydirt_update_app` | Manage apps |
 | `paydirt_list_forms`, `paydirt_create_form`, `paydirt_get_form`, `paydirt_update_form`, `paydirt_toggle_form`, `paydirt_delete_form` | Manage forms |
 | `paydirt_get_responses` | Read raw conversations using a stable cursor |
-| `paydirt_get_summary`, `paydirt_ask` | Read optional AI analysis |
+| `paydirt_get_summary`, `paydirt_ask` | Read optional AI analysis, written by Anthropic's Claude (OpenAI as fallback) |
 | `paydirt_set_delivery` | Save where responses go: Slack, the coding agent, or both |
 | `paydirt_connect_slack`, `paydirt_slack_status`, `paydirt_list_slack_channels`, `paydirt_set_slack_channels` | Connect Slack and route cancellations and feature ideas |
 | `paydirt_set_form_channel` | Route one custom form to its own channel |
