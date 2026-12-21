@@ -8,11 +8,14 @@ answers people give.
 ## What is in the plugin
 
 - A skill, `install-paydirt`, that tells Claude how to add Paydirt to an iOS
-  project.
+  project. Every step and every line of Swift it uses is written in the skill
+  and its `reference` folder, where you can read it.
 - A connection to Paydirt's hosted server at `https://mcp.paydirt.ai/mcp`.
 
-The plugin runs no code on your computer and installs no packages. Claude
-edits your project itself, with its own tools, after you confirm the plan.
+The plugin has no scripts or hooks and runs no code of its own. Claude edits
+your project itself, with its own tools, after you confirm the plan. Paydirt's
+server supplies only values, such as the app's public key and form IDs. It
+does not tell Claude what to do.
 
 ## How to use it
 
@@ -35,6 +38,30 @@ and purchase flows are kept, and you never paste a key.
 
 Later you can ask "What are people saying when they cancel?" and Claude reads
 the answers from Paydirt.
+
+## What it changes in your project
+
+After you confirm the plan, Claude makes these changes inside the iOS project
+and nowhere else:
+
+- Adds the Paydirt Swift package from
+  `https://github.com/Paydirt-AI/paydirt-ios` (version 2.3.1 or newer) to the
+  app target.
+- Writes the app's public Paydirt key into the app's startup code. This key
+  is meant to ship inside the app. No secret key is used.
+- Adds a microphone usage message, if the app has none, so people can answer
+  by voice.
+- Connects cancellation feedback to the subscription code the app already
+  has. For a RevenueCat app this copies one Swift file from the plugin into
+  the app.
+- Adds a Suggest a Feature entry where you chose.
+- Adds a test trigger that exists only in Debug builds and opens a form on
+  first launch.
+- Builds the app and launches it in the simulator, or on a connected iPhone.
+
+It does not change settings outside the project, does not create scheduled
+tasks, and leaves your existing feedback screens and purchase flows as they
+are.
 
 ## What data it sends
 

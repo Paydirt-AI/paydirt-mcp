@@ -1,12 +1,16 @@
 {
   "name": "paydirt",
   "displayName": "Paydirt",
-  "description": "Add voice Subscription Cancellation, Trial Cancellation, and Suggest a Feature forms to iOS apps, with responses in Slack and your coding agent",
+  "description": "Find out why users cancel: voice and text feedback forms for iOS subscription apps, with answers in Claude or Slack",
   "version": "2.6.2",
   "author": {
-    "name": "Paydirt"
+    "name": "Paydirt",
+    "url": "https://www.paydirt.ai"
   },
+  "icon": "./.claude-plugin/icon.png",
   "homepage": "https://www.paydirt.ai/docs#agent-installation",
+  "documentationUrl": "https://www.paydirt.ai/docs",
+  "supportUrl": "https://www.paydirt.ai/contact",
   "privacyPolicyUrl": "https://www.paydirt.ai/privacy",
   "repository": "https://github.com/Paydirt-AI/paydirt-mcp",
   "license": "MIT",
