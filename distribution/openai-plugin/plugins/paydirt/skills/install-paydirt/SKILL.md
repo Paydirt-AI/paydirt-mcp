@@ -38,7 +38,7 @@ Use the real provider, file, and agent name. A plain "yes" accepts the recommend
 Call `paydirt_begin_setup` with `form_plan_confirmed: true` and:
 
 - `use_cases` and `destinations`: what the human confirmed.
-- `app_name` and `bundle_id`: from the project. If the human names an existing Paydirt app to reuse, pass its `app_id` as well.
+- `app_name` and `bundle_id`: from the project. Use the bundle ID of the build you will launch; if the Debug build has its own, use that one, because Paydirt accepts the public key only from this bundle ID. If the human names an existing Paydirt app to reuse, pass its `app_id` as well.
 - `app_description`: optional, one line on what the app does.
 - `subscription_provider`: `storekit`, `revenuecat`, `superwall`, `custom`, or `none`, from what you found in the project.
 - `subscription_product_ids`: every auto-renewable subscription product ID, for a StoreKit app.
@@ -69,7 +69,7 @@ If Slack was chosen, call `paydirt_slack_status`. If it is not connected, call `
 
 Post short progress lines ("Adding Paydirt…", "Building…", "Launching…"). The exact code for each step is in `reference/ios.md`. Fill its placeholders with the values from step 2.
 
-1. Add the Paydirt Swift package, version 2.3.1 or newer, to the app target. Leave every other dependency as it is.
+1. Add the Paydirt Swift package, version 2.3.2 or newer, to the app target. Leave every other dependency as it is.
 2. Configure Paydirt at app entry with the public SDK key and prefetch the forms.
 3. Add `NSMicrophoneUsageDescription` if the app does not have one.
 4. Hook up cancellation with the subscription code the app already uses. Use the RevenueCat hookup when RevenueCat is installed. Otherwise use native StoreKit, including apps where Superwall only presents paywalls. If the app already reports its own confirmed cancellations, use the direct call and pass the price fields. Skip this step when no cancellation form was created.
@@ -85,7 +85,7 @@ After launch, if Slack was chosen, call `paydirt_slack_status`. If every form al
 
 ## 5. The first response
 
-In one short line, ask the human to answer the form that just opened, by voice or text. Immediately call `paydirt_wait_for_response` with the app ID and `since` set to the time you noted before launching, as an ISO 8601 UTC timestamp such as `2026-01-31T18:05:00Z`. When its `status` is `received`, announce it: "Your first response just landed: '…'". When it is `timed_out`, ask whether they submitted, then call it again. That one response completes installation.
+In one short line, ask the human to answer the form that just opened, by voice or text, and then close it by tapping outside the card. The form has no Finish button: closing it is what sends their answers. Immediately call `paydirt_wait_for_response` with the app ID and `since` set to the time you noted before launching, as an ISO 8601 UTC timestamp such as `2026-01-31T18:05:00Z`. When its `status` is `received`, announce it: "Your first response just landed: '…'". When it is `timed_out`, ask whether they answered and closed the form, then call it again. That one response completes installation.
 
 To show another form or test again, relaunch the app with the matching `-paydirt-demo` argument from `reference/ios.md`. It works in Debug builds only. A form that is opened and closed without an answer leaves an unanswered record on Paydirt that is never delivered, so open forms only when someone will look at them. If an iPhone is connected and the project has a signing team, offer the device command so they see it on their phone. Mention once that the real cancellation trigger still needs a sandbox check later.
 
