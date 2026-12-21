@@ -1,6 +1,6 @@
 # Paydirt iOS code reference
 
-The code for step 3 of the `install-paydirt` skill. Everything here is for Paydirt iOS SDK 2.3.1 or newer (iOS 15.0 or later).
+The code for step 3 of the `install-paydirt` skill. Everything here is for Paydirt iOS SDK 2.3.2 or newer (iOS 15.0 or later).
 
 Placeholders come from the `paydirt_begin_setup` result:
 
@@ -17,15 +17,15 @@ Leave out any line whose form was not created.
 
 ## 1. Add the package
 
-Paydirt is one Swift package with no dependencies of its own: `https://github.com/Paydirt-AI/paydirt-ios`, product `Paydirt`, from version `2.3.1`. It bundles its own privacy manifest, so do not copy one into the app.
+Paydirt is one Swift package with no dependencies of its own: `https://github.com/Paydirt-AI/paydirt-ios`, product `Paydirt`, from version `2.3.2`. It bundles its own privacy manifest, so do not copy one into the app.
 
 Add it the way the project already manages dependencies:
 
-- **Xcode project (`.xcodeproj`)**: add a remote Swift package reference to that URL with "up to next major" from `2.3.1`, and add the `Paydirt` product to the app target's package dependencies and its Frameworks build phase.
+- **Xcode project (`.xcodeproj`)**: add a remote Swift package reference to that URL with "up to next major" from `2.3.2`, and add the `Paydirt` product to the app target's package dependencies and its Frameworks build phase.
 - **`Package.swift`**:
 
   ```swift
-  .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.1")
+  .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.2")
   // in the app target's dependencies:
   .product(name: "Paydirt", package: "paydirt-ios")
   ```
@@ -36,7 +36,7 @@ Add it the way the project already manages dependencies:
   packages:
     Paydirt:
       url: https://github.com/Paydirt-AI/paydirt-ios
-      from: 2.3.1
+      from: 2.3.2
   targets:
     YourApp:
       dependencies:
@@ -244,10 +244,16 @@ xcrun simctl launch --terminate-running-process <SIMULATOR_ID> <BUNDLE_ID> -payd
 ```
 
 ```bash
-xcrun devicectl device process launch --terminate-existing --device <DEVICE_ID> <BUNDLE_ID> -paydirt-demo cancellation
+xcrun devicectl device process launch --terminate-existing --device <DEVICE_ID> -- <BUNDLE_ID> -paydirt-demo cancellation
 ```
 
 Use `trial` or `feature` in place of `cancellation` for the other forms, or `none` to launch a Debug build with no form. A person closes an open form by tapping outside the card. `<BUNDLE_ID>` is the app's `PRODUCT_BUNDLE_IDENTIFIER`, and `<DEVICE_ID>` comes from `xcrun devicectl list devices`. In Xcode, the same argument goes under Product → Scheme → Edit Scheme → Run → Arguments.
+
+The `--` in the device command is required: without it `devicectl` reads `-paydirt-demo` as its own options and fails.
+
+If the app shows "Configuration Required: Failed to fetch form", the running app's bundle ID is not the one given to `paydirt_begin_setup`. Paydirt accepts the public key only from that bundle ID. Check the bundle ID of the build you launched (a Debug build can have its own), and call `paydirt_begin_setup` again with it.
+
+On a physical iPhone, sign with the development team the app already uses. An app signed with a free personal team is refused as an untrusted developer until the person approves it in Settings → General → VPN & Device Management. The phone must also be unlocked when the app is launched.
 
 To make the first-launch demo open again:
 

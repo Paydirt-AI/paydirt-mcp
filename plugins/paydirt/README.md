@@ -45,7 +45,7 @@ After you confirm the plan, Claude makes these changes inside the iOS project
 and nowhere else:
 
 - Adds the Paydirt Swift package from
-  `https://github.com/Paydirt-AI/paydirt-ios` (version 2.3.1 or newer) to the
+  `https://github.com/Paydirt-AI/paydirt-ios` (version 2.3.2 or newer) to the
   app target.
 - Writes the app's public Paydirt key into the app's startup code. This key
   is meant to ship inside the app. No secret key is used.
