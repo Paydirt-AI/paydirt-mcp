@@ -27,7 +27,7 @@ If the human has already chosen the forms and where answers go, treat that as co
 
 With subscriptions and a cancel flow:
 
-> I found your StoreKit subscriptions and the real cancel flow in `Settings/ManageSubscriptionView.swift`. I recommend three starting forms: Subscription Cancellation, Trial Cancellation, and Suggest a Feature (in Settings). Responses go to Slack and here in Claude Code. To add them I will add the Paydirt Swift package, write its public key into the app, and build and launch the app with a test form open. Reply "yes" to set this up, or tell me Slack only, here only, or which form to drop.
+> I found your StoreKit subscriptions and the real cancel flow in `Settings/ManageSubscriptionView.swift`. I recommend three starting forms: Subscription Cancellation, Trial Cancellation, and Suggest a Feature (in Settings). Responses go to Slack and here in Claude Code. To add them I will add the Paydirt Swift package, write its public key into the app, add a microphone usage message and a test trigger that exists only in Debug builds, and build and launch the app with a test form open. Reply "yes" to set this up, or tell me Slack only, here only, or which form to drop.
 
 Without subscriptions or a cancel flow, say cancellation feedback has nothing to trigger it yet and recommend Suggest a Feature only.
 
@@ -74,7 +74,7 @@ Post short progress lines ("Adding Paydirt…", "Building…", "Launching…"). 
 3. Add `NSMicrophoneUsageDescription` if the app does not have one.
 4. Hook up cancellation with the subscription code the app already uses. Use the RevenueCat hookup when RevenueCat is installed. Otherwise use native StoreKit, including apps where Superwall only presents paywalls. If the app already reports its own confirmed cancellations, use the direct call and pass the price fields. Skip this step when no cancellation form was created.
 5. Place Suggest a Feature at the confirmed location, keeping whatever that control already does.
-6. Add the Debug-only demo trigger in an app-ready lifecycle body. It opens the real form by itself on first launch.
+6. Add the Debug-only demo trigger in an app-ready lifecycle body. It opens the real form by itself when a Debug build launches, until one answer has been submitted.
 7. Note the current time, then resolve dependencies, build the real app target, and launch it on a simulator or a connected device. The form is on screen when the app opens.
 
 If the cancellation hookup cannot compile, report the exact error, keep the app's existing behavior, and finish the other forms.
@@ -91,7 +91,7 @@ To show another form or test again, relaunch the app with the matching `-paydirt
 
 ## 6. Report
 
-Finish by reporting the files changed, the build and launch commands and results, the delivery route, the enabled forms, and a repeatable manual test path.
+Finish by reporting the files changed, the build and launch commands and results, the delivery route, the enabled forms, and a repeatable manual test path. Say that Debug builds open the test form on launch until one answer is submitted, and that launching with `-paydirt-demo none` skips it.
 
 ## Later requests
 

@@ -191,12 +191,12 @@ Pass `userId:` as well when the app has a user ID and has not called `Paydirt.se
 
 ## 6. Debug-only demo trigger
 
-Put this in a body that runs once the app's first screen is ready, after `Paydirt.configure`: the root view's `.onAppear` or `.task`, or the end of `application(_:didFinishLaunchingWithOptions:)`. If the root view has neither, add an `.onAppear` to it and put the whole block inside the closure. It opens one real form each time a Debug build is launched, until one answer has been submitted, and whenever the app is launched with a `-paydirt-demo` argument. Nothing inside `#if DEBUG` ships in a release build.
+Put this in a body that runs once the app's first screen is ready, after `Paydirt.configure`: the `.onAppear` or `.task` of the root view (the view the app's `WindowGroup` shows), or the end of `application(_:didFinishLaunchingWithOptions:)`. If the root view has neither, add an `.onAppear` to it and put the whole block inside the closure. It opens one real form each time a Debug build is launched, until one answer has been submitted, and whenever the app is launched with a `-paydirt-demo` argument. Nothing inside `#if DEBUG` ships in a release build.
 
 ```swift
 #if DEBUG
-// Paydirt demo (Debug builds only). Opens a form once on first launch, and again
-// whenever the app is launched with: -paydirt-demo cancellation|trial|feature
+// Paydirt demo (Debug builds only). Opens a form on launch until one answer is submitted,
+// and whenever the app is launched with: -paydirt-demo cancellation|trial|feature
 let paydirtDemoForms: [String: (id: String, type: String)] = [
     "cancellation": ("<CANCELLATION_FORM_ID>", "subscription_cancellation"),
     "trial": ("<TRIAL_FORM_ID>", "trial_cancellation"),
