@@ -2,6 +2,15 @@
 
 All notable changes to Paydirt MCP are documented here.
 
+## 2.6.3
+
+Plugin files only. The server code is unchanged from 2.6.2.
+
+- Every install step and code snippet is written in the plugin's skill and its `reference/ios.md`. Tool results are used only for values: the app ID, the public key, the form IDs and the Slack link.
+- The skill never creates scheduled tasks and never changes shell, git, package, Claude or MCP settings.
+- The plugin README lists everything the plugin changes and runs in a project.
+- The plugin listing has an icon and links to the docs, support and privacy policy.
+
 ## 2.6.2
 
 Brings the npm package and this repository level with the hosted server at `https://mcp.paydirt.ai/mcp`, which already runs this version.

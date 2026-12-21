@@ -9,7 +9,7 @@
     {
       "name": "paydirt",
       "description": "Find out why users cancel: voice and text feedback forms for iOS subscription apps, with answers in Claude or Slack",
-      "version": "2.6.2",
+      "version": "2.6.3",
       "author": {
         "name": "Paydirt"
       },
