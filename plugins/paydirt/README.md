@@ -19,14 +19,6 @@ does not tell Claude what to do.
 
 ## How to use it
 
-Add the marketplace and install the plugin:
-
-```text
-/plugin marketplace add Paydirt-AI/paydirt-mcp
-/plugin install paydirt@paydirt-plugins
-/reload-plugins
-```
-
 The first time Claude uses Paydirt, your browser opens so you can sign in to
 Paydirt and allow access. An account is created if you do not have one.
 
@@ -45,7 +37,7 @@ After you confirm the plan, Claude makes these changes inside the iOS project
 and nowhere else:
 
 - Adds the Paydirt Swift package from
-  `https://github.com/Paydirt-AI/paydirt-ios` (version 2.3.2 or newer) to the
+  `https://github.com/Paydirt-AI/paydirt-ios` (version 2.3.4 or newer) to the
   app target.
 - Writes the app's public Paydirt key into the app's startup code. This key
   is meant to ship inside the app. No secret key is used.
@@ -86,6 +78,32 @@ in the project, the path of the file that holds your cancel flow, where each
 form goes, and the Slack channels you choose. The contents of your source
 files are not sent. Paydirt returns the forms, the SDK key, and the feedback your app's
 users submitted.
+
+Once the SDK is in your app, the app sends Paydirt's API at `api.paydirt.ai`,
+and nowhere else, what a person submits in a form: their typed or spoken
+answer, the app's user ID if it has one (or RevenueCat's app user ID when
+RevenueCat is set up), and their current App Store subscription: product,
+price, billing period, free trial or paying, the day of the trial, and whether
+renewal is on. The subscription details can be turned off with one line of
+Swift, which the skill adds if you ask.
+
+## For a reviewer
+
+- **Package it adds:** one Swift package, Paydirt's own open-source iOS SDK at
+  `https://github.com/Paydirt-AI/paydirt-ios` (MIT license, no dependencies).
+- **Servers it talks to:** `mcp.paydirt.ai` from Claude, during setup and when
+  you read feedback. `api.paydirt.ai` from your app, when a person answers a
+  form. Both are Paydirt's. Nothing goes to any other host.
+- **Key it writes:** the public Paydirt key for your app. Paydirt issues it,
+  it works only from your app's bundle ID, and it is sent only to
+  `api.paydirt.ai`. The plugin never reads or sends any other key.
+- **Instructions:** every step is in the skill's own files. Replies from
+  Paydirt's server are used for values only.
+- **Other plugins and tools:** it installs none, and it asks you to install
+  none.
+- **Lasting changes:** only the edits to your iOS project listed above, which
+  you can review and revert in git. Nothing is scheduled, nothing runs in the
+  background, and nothing outside the project folder is touched.
 
 Privacy policy: https://www.paydirt.ai/privacy
 Help: https://www.paydirt.ai/contact

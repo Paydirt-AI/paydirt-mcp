@@ -1,6 +1,6 @@
 # Paydirt iOS code reference
 
-The code for step 3 of the `install-paydirt` skill. Everything here is for Paydirt iOS SDK 2.3.2 or newer (iOS 15.0 or later).
+The code for step 3 of the `install-paydirt` skill. Everything here is for Paydirt iOS SDK 2.3.4 or newer (iOS 15.0 or later).
 
 Placeholders come from the `paydirt_begin_setup` result:
 
@@ -17,15 +17,15 @@ Leave out any line whose form was not created.
 
 ## 1. Add the package
 
-Paydirt is one Swift package with no dependencies of its own: `https://github.com/Paydirt-AI/paydirt-ios`, product `Paydirt`, from version `2.3.2`. It bundles its own privacy manifest, so do not copy one into the app.
+Paydirt is one Swift package with no dependencies of its own: `https://github.com/Paydirt-AI/paydirt-ios`, product `Paydirt`, from version `2.3.4`. It bundles its own privacy manifest, so do not copy one into the app.
 
 Add it the way the project already manages dependencies:
 
-- **Xcode project (`.xcodeproj`)**: add a remote Swift package reference to that URL with "up to next major" from `2.3.2`, and add the `Paydirt` product to the app target's package dependencies and its Frameworks build phase.
+- **Xcode project (`.xcodeproj`)**: add a remote Swift package reference to that URL with "up to next major" from `2.3.4`, and add the `Paydirt` product to the app target's package dependencies and its Frameworks build phase.
 - **`Package.swift`**:
 
   ```swift
-  .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.2")
+  .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.4")
   // in the app target's dependencies:
   .product(name: "Paydirt", package: "paydirt-ios")
   ```
@@ -36,7 +36,7 @@ Add it the way the project already manages dependencies:
   packages:
     Paydirt:
       url: https://github.com/Paydirt-AI/paydirt-ios
-      from: 2.3.2
+      from: 2.3.4
   targets:
     YourApp:
       dependencies:
@@ -65,6 +65,8 @@ Paydirt.prefetchForms(formIds: ["<CANCELLATION_FORM_ID>", "<TRIAL_FORM_ID>", "<F
 ```swift
 Paydirt.setUserId(currentUserId)
 ```
+
+Every form's answers carry the person's current App Store subscription: product, price, billing period, free trial or paying, the day of the trial, and whether renewal is on. The SDK reads it on the device from StoreKit, so there is nothing to add for it. When RevenueCat is configured and the app set no user ID, RevenueCat's app user ID is attached. If the human does not want subscription details sent, add `Paydirt.shared.setSubscriptionDetailsEnabled(false)` after `configure`.
 
 ## 3. Microphone text
 
@@ -109,7 +111,7 @@ Paydirt.enableStoreKitIntegration(
 
 ### C. The app reports its own confirmed cancellations
 
-Call this from the place where the app already knows a subscription or trial was cancelled. Pass the four price fields (`localizedPrice`, `catalogPrice`, `currencyCode`, `billingPeriod`); leave one out only when the app cannot provide it.
+Call this from the place where the app already knows a subscription or trial was cancelled. Pass the four price fields (`localizedPrice`, `catalogPrice`, `currencyCode`, `billingPeriod`) when the app already has them. For any it leaves out, the SDK fills in the App Store's value for the same product.
 
 With RevenueCat values:
 
