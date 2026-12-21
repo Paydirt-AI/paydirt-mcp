@@ -69,10 +69,10 @@ If Slack was chosen, call `paydirt_slack_status`. If it is not connected, call `
 
 Post short progress lines ("Adding Paydirt…", "Building…", "Launching…"). The exact code for each step is in `reference/ios.md`. Fill its placeholders with the values from step 2.
 
-1. Add the Paydirt Swift package, version 2.3.2 or newer, to the app target. Leave every other dependency as it is.
+1. Add the Paydirt Swift package, version 2.3.4 or newer, to the app target. Leave every other dependency as it is.
 2. Configure Paydirt at app entry with the public SDK key and prefetch the forms.
 3. Add `NSMicrophoneUsageDescription` if the app does not have one.
-4. Hook up cancellation with the subscription code the app already uses. Use the RevenueCat hookup when RevenueCat is installed. Otherwise use native StoreKit, including apps where Superwall only presents paywalls. If the app already reports its own confirmed cancellations, use the direct call and pass the price fields. Skip this step when no cancellation form was created.
+4. Hook up cancellation with the subscription code the app already uses. Use the RevenueCat hookup when RevenueCat is installed. Otherwise use native StoreKit, including apps where Superwall only presents paywalls. If the app already reports its own confirmed cancellations, use the direct call; the SDK adds the price, billing period and user ID itself when the app leaves them out. Skip this step when no cancellation form was created.
 5. Place Suggest a Feature at the confirmed location, keeping whatever that control already does.
 6. Add the Debug-only demo trigger in an app-ready lifecycle body. It opens the real form by itself when a Debug build launches, until one answer has been submitted.
 7. Note the current time, then resolve dependencies, build the real app target, and launch it on a simulator or a connected device. The form is on screen when the app opens.
@@ -98,6 +98,5 @@ Finish by reporting the files changed, the build and launch commands and results
 - A named form at a screen, button, or successful action: call `paydirt_add_feedback_form` with the title and placement, take the form's ID from the result, add the `Paydirt.presentForm` call from `reference/ios.md` at that exact place, and build. Creating the form on Paydirt's side alone is not completion.
 - Changing where answers go: use `paydirt_set_delivery`.
 - Reading feedback: use `paydirt_get_responses`, `paydirt_get_feedback_digest`, `paydirt_get_summary`, or `paydirt_ask`. Raw questions and answers are the source of truth; an AI summary only supplements them.
-- A recurring feedback brief: only if the human asks for one. Tell them they can schedule a prompt such as "Summarize new Paydirt feedback for my app from the last 24 hours" in their own tool. Do not schedule it for them.
 
 If the Paydirt tools are not available, say so and ask the human to sign in to the Paydirt server this plugin provides (`https://mcp.paydirt.ai/mcp`) from their own MCP settings, rather than describing a connection that does not exist. Do not add or change MCP settings yourself.
