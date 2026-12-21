@@ -35,25 +35,35 @@ Use the real provider, file, and agent name. A plain "yes" accepts the recommend
 
 ## 2. Create the app and forms
 
-Call `paydirt_begin_setup` with `form_plan_confirmed: true` and the confirmed `use_cases`, `destinations`, `app_name`, `bundle_id`, `subscription_provider`, `subscription_product_ids`, `feature_placement`, and `cancel_flow_file`. Read these values from the `installation` object in the result:
+Call `paydirt_begin_setup` with `form_plan_confirmed: true` and:
+
+- `use_cases` and `destinations`: what the human confirmed.
+- `app_name` and `bundle_id`: from the project. If the human names an existing Paydirt app to reuse, pass its `app_id` as well.
+- `app_description`: optional, one line on what the app does.
+- `subscription_provider`: `storekit`, `revenuecat`, `superwall`, `custom`, or `none`, from what you found in the project.
+- `subscription_product_ids`: every auto-renewable subscription product ID, for a StoreKit app.
+- `feature_placement`: a short name for where Suggest a Feature goes, such as `settings`.
+- `cancel_flow_file`: the file that holds the real cancel flow, as a path from the project root.
+
+Read these values from the `installation` object in the result:
 
 - `app_id`: the Paydirt app.
 - `public_sdk_key`: the key for `Paydirt.configure`.
 - `forms`: each has an `id` and a `use_case` (`subscription_cancellation`, `trial_cancellation`, `feature_request`, or `regular_feedback`). Use these exact IDs and do not create duplicates.
-- `preview.forms`: each has the form's `opening_question`.
+- `preview.forms`: each has a `form_id`, the form's `name` as people should hear it, and its `opening_question`.
 
 Two other statuses can come back:
 
 - `delivery_selection_required`: no destination is saved. Ask "Where should responses go: Slack, here in your coding agent, or both?", save the answer with `paydirt_set_delivery`, then call `paydirt_begin_setup` again.
 - `authorization_required` (local server only): give the human `authorization_url`, which only signs them in. When they say they are done, call `paydirt_finish_setup` with `finish_arguments`.
 
-Then, in one short message, show what the app's users will see. For each form give its name, when it appears, and its opening question in quotes. Do not wait for a reply.
+Then, in one short message, show what the app's users will see. For each form give its name from `preview.forms`, when it appears, and its opening question in quotes. Do not wait for a reply.
 
 - Subscription Cancellation appears the next time someone opens the app after turning off renewal of a paid subscription.
 - Trial Cancellation appears the next time someone opens the app after cancelling a free trial.
 - Suggest a Feature appears when someone taps it at the confirmed place.
 
-If Slack was chosen, call `paydirt_slack_status`. If it is not connected, call `paydirt_connect_slack` and share its `auth_url`: "While I build, connect Slack: <link>". Do not wait for Slack.
+If Slack was chosen, call `paydirt_slack_status`. If it is not connected, call `paydirt_connect_slack` and share its `auth_url`: "While I build, connect Slack: <link>". Do not wait for Slack. If it is already connected and every form has a channel, say which channels and leave them as they are.
 
 ## 3. Add Paydirt to the project
 
@@ -65,19 +75,19 @@ Post short progress lines ("Adding Paydirt…", "Building…", "Launching…"). 
 4. Hook up cancellation with the subscription code the app already uses. Use the RevenueCat hookup when RevenueCat is installed. Otherwise use native StoreKit, including apps where Superwall only presents paywalls. If the app already reports its own confirmed cancellations, use the direct call and pass the price fields. Skip this step when no cancellation form was created.
 5. Place Suggest a Feature at the confirmed location, keeping whatever that control already does.
 6. Add the Debug-only demo trigger in an app-ready lifecycle body. It opens the real form by itself on first launch.
-7. Resolve dependencies, build the real app target, and launch it on a simulator or a connected device. The form is on screen when the app opens.
+7. Note the current time, then resolve dependencies, build the real app target, and launch it on a simulator or a connected device. The form is on screen when the app opens.
 
 If the cancellation hookup cannot compile, report the exact error, keep the app's existing behavior, and finish the other forms.
 
 ## 4. Slack routing
 
-After launch, if Slack was chosen, call `paydirt_slack_status`. Once connected, call `paydirt_list_slack_channels` and propose routing in chat, for example "Cancellations → #churn, feature ideas → #product (or both to one channel)". After the human confirms, save it with `paydirt_set_slack_channels` and check it with `paydirt_slack_status`. If Slack is still not connected, share the link again and continue. Use `paydirt_set_form_channel` only for a single custom form.
+After launch, if Slack was chosen, call `paydirt_slack_status`. If every form already has a channel, skip this step unless the human asks to change it. Otherwise, once connected, call `paydirt_list_slack_channels` and propose routing in chat, for example "Cancellations → #churn, feature ideas → #product (or both to one channel)". After the human confirms, save it with `paydirt_set_slack_channels` and check it with `paydirt_slack_status`. If Slack is still not connected, share the link again and continue. Use `paydirt_set_form_channel` only for a single custom form.
 
 ## 5. The first response
 
-In one short line, ask the human to answer the form that just opened, by voice or text. Immediately call `paydirt_wait_for_response` with the app ID and `since` set to the launch time. When its `status` is `received`, announce it: "Your first response just landed: '…'". When it is `timed_out`, ask whether they submitted, then call it again. That one response completes installation.
+In one short line, ask the human to answer the form that just opened, by voice or text. Immediately call `paydirt_wait_for_response` with the app ID and `since` set to the time you noted before launching, as an ISO 8601 UTC timestamp such as `2026-01-31T18:05:00Z`. When its `status` is `received`, announce it: "Your first response just landed: '…'". When it is `timed_out`, ask whether they submitted, then call it again. That one response completes installation.
 
-To show another form or test again, relaunch the app with the matching `-paydirt-demo` argument from `reference/ios.md`. It works in Debug builds only. If an iPhone is connected and the project has a signing team, offer the device command so they see it on their phone. Mention once that the real cancellation trigger still needs a sandbox check later.
+To show another form or test again, relaunch the app with the matching `-paydirt-demo` argument from `reference/ios.md`. It works in Debug builds only. A form that is opened and closed without an answer leaves an unanswered record on Paydirt that is never delivered, so open forms only when someone will look at them. If an iPhone is connected and the project has a signing team, offer the device command so they see it on their phone. Mention once that the real cancellation trigger still needs a sandbox check later.
 
 ## 6. Report
 

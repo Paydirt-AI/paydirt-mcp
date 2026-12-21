@@ -30,12 +30,22 @@ Add it the way the project already manages dependencies:
   .product(name: "Paydirt", package: "paydirt-ios")
   ```
 
-- **XcodeGen or Tuist**: add the same package and product in `project.yml` or `Project.swift`, then regenerate.
-- **CocoaPods-only project**: a CocoaPods app can also hold Swift packages, so prefer the Xcode project route above. If the team wants a pod, point it at the tag:
+- **XcodeGen** (`project.yml`), then run `xcodegen generate`:
 
-  ```ruby
-  pod 'Paydirt', :git => 'https://github.com/Paydirt-AI/paydirt-ios.git', :tag => '2.3.1'
+  ```yaml
+  packages:
+    Paydirt:
+      url: https://github.com/Paydirt-AI/paydirt-ios
+      from: 2.3.1
+  targets:
+    YourApp:
+      dependencies:
+        - package: Paydirt
+          product: Paydirt
   ```
+
+- **Tuist**: add the same package and product in `Project.swift`, then regenerate.
+- **CocoaPods-only project**: a CocoaPods app can also hold Swift packages, so add Paydirt as a Swift package through the Xcode project route above and leave the Podfile as it is.
 
 Do not upgrade, replace, or remove any other package.
 
@@ -67,7 +77,7 @@ Put it in `Info.plist`, or as the build setting `INFOPLIST_KEY_NSMicrophoneUsage
 
 ## 4. Cancellation hookup
 
-Pick one, by what the app already uses. Call it after Paydirt and the purchase SDK are both configured.
+Pick one, by what the app already uses. Call it straight after `Paydirt.configure`. With RevenueCat, that also means after `Purchases.configure`.
 
 Paydirt decides whether to ask. It stays quiet for promotional grants, for a cancellation detected more than 14 days ago, and for one it already asked the same person about. So a hookup that compiles may still show nothing for an old test account.
 
@@ -91,7 +101,7 @@ This also covers apps where Superwall only presents paywalls.
 
 ```swift
 Paydirt.enableStoreKitIntegration(
-    productIds: ["<every auto-renewable subscription product ID>"],
+    productIds: ["<every auto-renewable subscription product ID>"],  // or the app's own constant that lists them
     cancellationFormId: "<CANCELLATION_FORM_ID>",
     trialCancellationFormId: "<TRIAL_FORM_ID>"
 )
@@ -181,7 +191,7 @@ Pass `userId:` as well when the app has a user ID and has not called `Paydirt.se
 
 ## 6. Debug-only demo trigger
 
-Put this in a body that runs once the app's first screen is ready, after `Paydirt.configure`: the root view's `.onAppear` or `.task`, or the end of `application(_:didFinishLaunchingWithOptions:)`. It opens one real form on the first launch of a Debug build, and again whenever the app is launched with a `-paydirt-demo` argument. Nothing inside `#if DEBUG` ships in a release build.
+Put this in a body that runs once the app's first screen is ready, after `Paydirt.configure`: the root view's `.onAppear` or `.task`, or the end of `application(_:didFinishLaunchingWithOptions:)`. If the root view has neither, add an `.onAppear` to it and put the whole block inside the closure. It opens one real form each time a Debug build is launched, until one answer has been submitted, and whenever the app is launched with a `-paydirt-demo` argument. Nothing inside `#if DEBUG` ships in a release build.
 
 ```swift
 #if DEBUG
@@ -211,17 +221,33 @@ Keep only the rows for forms that were created. The first-launch default is `"ca
 
 ## 7. Launch commands
 
-Open a form again without touching the app's UI. These work only in a Debug build that contains the trigger above.
+Build and first launch, for a simulator:
 
 ```bash
-xcrun simctl launch --terminate-running-process booted <BUNDLE_ID> -paydirt-demo cancellation
+xcodebuild -project <PROJECT>.xcodeproj -scheme <SCHEME> -configuration Debug -destination 'platform=iOS Simulator,id=<SIMULATOR_ID>' -derivedDataPath build build
+```
+
+```bash
+xcrun simctl install <SIMULATOR_ID> build/Build/Products/Debug-iphonesimulator/<APP_NAME>.app
+```
+
+```bash
+xcrun simctl launch <SIMULATOR_ID> <BUNDLE_ID>
+```
+
+Use `-workspace` in place of `-project` when the app has a workspace. `-derivedDataPath build` puts the built app in a `build` folder inside the project; if the project is in git and does not already ignore that folder, leave it out of any commit. `<SIMULATOR_ID>` comes from `xcrun simctl list devices`; name the simulator by its ID, because `booted` is ambiguous when more than one is running.
+
+Open a form again without touching the app's UI. These work only in a Debug build that contains the trigger above:
+
+```bash
+xcrun simctl launch --terminate-running-process <SIMULATOR_ID> <BUNDLE_ID> -paydirt-demo cancellation
 ```
 
 ```bash
 xcrun devicectl device process launch --terminate-existing --device <DEVICE_ID> <BUNDLE_ID> -paydirt-demo cancellation
 ```
 
-Use `trial` or `feature` in place of `cancellation` for the other forms. `<BUNDLE_ID>` is the app's `PRODUCT_BUNDLE_IDENTIFIER`, and `<DEVICE_ID>` comes from `xcrun devicectl list devices`. In Xcode, the same argument goes under Product → Scheme → Edit Scheme → Run → Arguments.
+Use `trial` or `feature` in place of `cancellation` for the other forms, or `none` to launch a Debug build with no form. A person closes an open form by tapping outside the card. `<BUNDLE_ID>` is the app's `PRODUCT_BUNDLE_IDENTIFIER`, and `<DEVICE_ID>` comes from `xcrun devicectl list devices`. In Xcode, the same argument goes under Product → Scheme → Edit Scheme → Run → Arguments.
 
 To make the first-launch demo open again:
 
