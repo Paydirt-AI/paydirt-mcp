@@ -63,6 +63,21 @@ It does not change settings outside the project, does not create scheduled
 tasks, and leaves your existing feedback screens and purchase flows as they
 are.
 
+## AI models that write text
+
+Some of what Paydirt shows you is written by an AI model that another company
+runs. Paydirt's server sends them the feedback text to do it.
+
+- **Follow-up questions in the form** are written by an OpenAI model, from what
+  the person just answered.
+- **Voice answers** are turned into text by an OpenAI speech-to-text model.
+- **Summaries and analysis** (the summary under each response, and the answers
+  from `paydirt_get_summary` and `paydirt_ask`) are written by Anthropic's
+  Claude. If Claude is unavailable, an OpenAI model writes them.
+
+The person's own questions and answers are always returned word for word next
+to any summary, and they are the source of truth.
+
 ## What data it sends
 
 Claude sends Paydirt's server only what the setup needs: the app's name,

@@ -8,7 +8,7 @@
   "plugins": [
     {
       "name": "paydirt",
-      "description": "Find out why users cancel: voice and text feedback forms for iOS subscription apps, with answers in Claude or Slack",
+      "description": "Find out why users cancel: voice and text feedback forms for iOS subscription apps, with answers in Claude or Slack. Follow-up questions are written by OpenAI models, and summaries by Anthropic's Claude or OpenAI.",
       "version": "2.6.3",
       "author": {
         "name": "Paydirt"

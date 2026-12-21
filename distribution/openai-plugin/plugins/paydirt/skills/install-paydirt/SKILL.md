@@ -1,6 +1,6 @@
 ---
 name: install-paydirt
-description: Add Paydirt voice feedback to an iOS app (Subscription Cancellation, Trial Cancellation, Suggest a Feature), show it running in the app, route responses to Slack and the coding agent, and read raw feedback. Use when the user says "add Paydirt" or asks for cancellation feedback, feature suggestions, or Paydirt responses.
+description: Add Paydirt voice feedback to an iOS app (Subscription Cancellation, Trial Cancellation, Suggest a Feature), show it running in the app, route responses to Slack and the coding agent, and read raw feedback. Use when the user says "add Paydirt" or asks for cancellation feedback, feature suggestions, or Paydirt responses. Paydirt's follow-up questions are written by OpenAI models, and its summaries by Anthropic's Claude or OpenAI.
 ---
 
 # Add Paydirt to an iOS app
