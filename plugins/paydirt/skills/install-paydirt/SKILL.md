@@ -35,7 +35,7 @@ Use the real provider, file, and agent name. A plain "yes" accepts the recommend
 
 ## 2. Create the app and forms
 
-Call `paydirt_begin_setup` with `form_plan_confirmed: true` and the confirmed `use_cases`, `destinations`, `app_name`, `bundle_id`, `subscription_provider`, `subscription_product_ids`, `feature_placement`, and `cancel_flow_file`. Read these values from the result:
+Call `paydirt_begin_setup` with `form_plan_confirmed: true` and the confirmed `use_cases`, `destinations`, `app_name`, `bundle_id`, `subscription_provider`, `subscription_product_ids`, `feature_placement`, and `cancel_flow_file`. Read these values from the `installation` object in the result:
 
 - `app_id`: the Paydirt app.
 - `public_sdk_key`: the key for `Paydirt.configure`.
