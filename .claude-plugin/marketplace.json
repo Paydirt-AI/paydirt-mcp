@@ -8,8 +8,8 @@
   "plugins": [
     {
       "name": "paydirt",
-      "description": "Add voice Subscription Cancellation, Trial Cancellation, and Suggest a Feature forms to iOS apps, with responses in Slack and your coding agent",
-      "version": "2.6.2",
+      "description": "Find out why users cancel: voice and text feedback forms for iOS subscription apps, with answers in Claude or Slack",
+      "version": "2.6.3",
       "author": {
         "name": "Paydirt"
       },
