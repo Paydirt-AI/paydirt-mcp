@@ -172,7 +172,7 @@ After the first real cancellation answer arrives, read it back and check that it
 
 ## 5. Suggest a Feature, and any other form
 
-Add the call at the confirmed place. Keep whatever that button or row already does.
+Add the call at the confirmed place, and `import Paydirt` at the top of that file. Keep whatever that button or row already does.
 
 ```swift
 Button("Suggest a Feature") {
@@ -222,6 +222,14 @@ if let demo = paydirtDemo, let form = paydirtDemoForms[demo] {
 Keep only the rows for forms that were created. The first-launch default is `"cancellation"`; if that form was not created, use `"trial"`, and if neither was, `"feature"`.
 
 ## 7. Launch commands
+
+Show the simulator first. The human should watch the app launch and the form open. With a tool that shows the iOS Simulator beside the chat, open that panel and use the simulator it shows as `<SIMULATOR_ID>`; where that tool can also build and launch the app, use it in place of the three commands below. A build made by that tool lands in the tool's own build folder, so launch with the tool too. Without one, or if the tool reports that no panel is showing the simulator (it may only say so when it launches the app), put the Simulator window on screen:
+
+```bash
+open -a Simulator
+```
+
+`xcrun simctl` alone can launch the app with no window visible.
 
 Build and first launch, for a simulator:
 
