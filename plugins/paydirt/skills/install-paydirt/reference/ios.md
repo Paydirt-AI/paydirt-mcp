@@ -223,6 +223,14 @@ Keep only the rows for forms that were created. The first-launch default is `"ca
 
 ## 7. Launch commands
 
+Show the simulator first. The human should watch the app launch and the form open. With a tool that shows the iOS Simulator beside the chat, open that panel and use the simulator it shows as `<SIMULATOR_ID>`; where that tool can also build and launch the app, use it. Without one, put the Simulator window on screen:
+
+```bash
+open -a Simulator
+```
+
+`xcrun simctl` alone can launch the app with no window visible.
+
 Build and first launch, for a simulator:
 
 ```bash
